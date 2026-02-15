@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Ingestion - Healthcare Billing Intelligence</title>
+  <link rel="stylesheet" href="/static/css/shared.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>CSV Ingestion</h1>
+      <p>Upload healthcare billing data and let AI design your Neo4j schema</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-tabs">
+      <a href="/" class="nav-tab active">CSV Ingestion</a>
+      <a href="/dashboard" class="nav-tab">Dashboard</a>
+      <a href="/query" class="nav-tab">Query Generator</a>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+      <div class="progress-step">
+        <div class="step-circle" data-step="1">1</div>
+        <div class="step-label">Upload CSV</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-circle" data-step="2">2</div>
+        <div class="step-label">Analyze</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-circle" data-step="3">3</div>
+        <div class="step-label">Design</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-circle" data-step="4">4</div>
+        <div class="step-label">Review</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-circle" data-step="5">5</div>
+        <div class="step-label">Execute</div>
+      </div>
+      <div class="progress-step">
+        <div class="step-circle" data-step="6">6</div>
+        <div class="step-label">Results</div>
+      </div>
+    </div>
+
+    <!-- Step 1: Upload CSV -->
+    <div id="step1" class="card">
+      <div class="card-header">
+        <h2 class="card-title">Step 1: Upload CSV File</h2>
+      </div>
+      
+      <div class="file-upload" id="uploadArea">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">Click or drag CSV file here</div>
+        <div class="upload-subtext">Supported: .csv files up to 50MB</div>
+      </div>
+      <input type="file" id="fileInput" accept=".csv" style="display: none;">
+    </div>
+
+    <!-- Step 2: Analysis Results -->
+    <div id="step2" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Step 2: CSV Analysis</h2>
+        <span class="card-badge badge-success">Analyzed</span>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3 class="mb-2">File Information</h3>
+          <div class="code-block">
+            <div><strong>Filename:</strong> <span id="analysisFilename">-</span></div>
+            <div><strong>Rows:</strong> <span id="analysisRows">-</span></div>
+            <div><strong>Columns:</strong> <span id="analysisColumns">-</span></div>
+            <div><strong>Suggested Label:</strong> <span id="analysisSuggestedLabel">-</span></div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="mb-2">Column Types</h3>
+          <div id="columnTypesContainer" class="code-block" style="max-height: 200px;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <h3 class="mb-2">Sample Data (First 3 Rows)</h3>
+        <div id="sampleDataContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="flex gap-2 mt-3">
+        <button class="btn btn-primary" onclick="proceedToDesign()">
+          Next: Generate Schema Design
+        </button>
+        <button class="btn btn-secondary" onclick="resetWorkflow()">
+          Upload Different File
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: LLM Prompt Editor + Existing Schema -->
+    <div id="step3" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Step 3: Schema Design Configuration</h2>
+        <span class="card-badge badge-info">Customizable</span>
+      </div>
+
+      <div class="alert alert-info mb-3">
+        <strong>What happens next:</strong> The LLM will analyze your CSV structure and the existing Neo4j schema, then generate a JSON design (node label, properties, relationships). You can customize the system prompt below.
+      </div>
+
+      <!-- Existing Neo4j Schema -->
+      <div class="mb-3">
+        <h3 class="mb-2">Current Neo4j Schema</h3>
+        <p class="text-muted mb-2">This is what the LLM will see when designing your import schema:</p>
+        <div class="code-block" id="existingSchemaDisplay" style="max-height: 250px;">
+          Loading schema...
+        </div>
+      </div>
+
+      <!-- System Prompt Editor -->
+      <div class="mb-3">
+        <h3 class="mb-2">System Prompt (Editable)</h3>
+        <p class="text-muted mb-2">This prompt instructs the LLM how to analyze your CSV. The <code>{existing_schema}</code> placeholder will be replaced with the live schema shown above.</p>
+        <textarea 
+          id="systemPromptEditor" 
+          class="form-textarea" 
+          rows="12"
+          placeholder="Loading default prompt..."></textarea>
+      </div>
+
+      <div class="flex gap-2">
+        <button class="btn btn-primary" onclick="generateSchemaDesign()">
+          Generate Schema Design
+        </button>
+        <button class="btn btn-secondary" onclick="resetSystemPrompt()">
+          Reset to Default
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 4: Review Generated Schema -->
+    <div id="step4" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Step 4: Review Generated Schema</h2>
+        <span class="card-badge badge-warning">Pending Approval</span>
+      </div>
+
+      <!-- JSON Design from LLM -->
+      <div class="mb-3">
+        <h3 class="mb-2">LLM Design (JSON)</h3>
+        <div class="code-block" id="llmDesignDisplay">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Generated Cypher Statements -->
+      <div class="mb-3">
+        <h3 class="mb-2">Generated Cypher Statements</h3>
+        <p class="text-muted mb-2">Python built these reliable Cypher queries from the LLM's JSON design:</p>
+        
+        <div class="grid-2 mb-2">
+          <div class="stat-card">
+            <div class="stat-value" id="constraintCount">0</div>
+            <div class="stat-label">Constraints</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="nodeStmtCount">0</div>
+            <div class="stat-label">Node Creation</div>
+          </div>
+        </div>
+
+        <div class="code-block" id="cypherStatementsDisplay" style="max-height: 300px;">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Validation Results -->
+      <div id="validationContainer" class="mb-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="flex gap-2">
+        <button class="btn btn-success" id="approveBtn" onclick="approveAndExecute()">
+          ✓ Approve & Execute
+        </button>
+        <button class="btn btn-secondary" onclick="goBackToPrompt()">
+          ← Edit Prompt
+        </button>
+        <button class="btn btn-secondary" onclick="resetWorkflow()">
+          Cancel
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 5: Execution in Progress -->
+    <div id="step5" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Step 5: Executing Schema</h2>
+        <span class="card-badge badge-info">Running...</span>
+      </div>
+
+      <div class="text-center" style="padding: 3rem;">
+        <div class="loading-spinner" style="margin: 0 auto 1rem;"></div>
+        <p>Executing Cypher statements and loading CSV data...</p>
+        <p class="text-muted">This may take a few moments for large datasets</p>
+      </div>
+    </div>
+
+    <!-- Step 6: Results -->
+    <div id="step6" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Step 6: Execution Results</h2>
+        <span class="card-badge badge-success" id="resultsBadge">Success</span>
+      </div>
+
+      <div class="grid-3 mb-3">
+        <div class="stat-card">
+          <div class="stat-value" id="resultsTotal">0</div>
+          <div class="stat-label">Total Statements</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="resultsSuccess" style="color: var(--accent-success);">0</div>
+          <div class="stat-label">Succeeded</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="resultsErrors" style="color: var(--accent-error);">0</div>
+          <div class="stat-label">Errors</div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <h3 class="mb-2">Execution Details</h3>
+        <div id="executionDetailsContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="mb-3" id="pipelineUpdateContainer" class="hidden">
+        <h3 class="mb-2">Post-Import Pipeline</h3>
+        <div class="alert alert-success">
+          <strong>Ontology Updated:</strong> New synonyms have been generated and imported to n10s. Context cache refreshed.
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button class="btn btn-primary" onclick="goToDashboard()">
+          View Dashboard
+        </button>
+        <button class="btn btn-secondary" onclick="resetWorkflow()">
+          Import Another CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/shared.js"></script>
+  <script>
+    // ============================================================================
+    // STATE MANAGEMENT
+    // ============================================================================
+
+    let workflowState = {
+      currentStep: 1,
+      csvFile: null,
+      analysis: null,
+      systemPrompt: null,
+      defaultSystemPrompt: null,
+      existingSchema: null,
+      generated: null,
+      validation: null,
+      execution: null,
+    };
+
+    // Default system prompt from backend
+    const DEFAULT_SYSTEM_PROMPT = `You are a Neo4j schema architect. Analyze the CSV structure and the existing database schema.
+Return a JSON design for how to import this CSV. Do NOT write Cypher – return ONLY a JSON object.
+
+EXISTING NEO4J SCHEMA:
+{existing_schema}
+
+Return this exact JSON structure:
+{
+  "nodeLabel": "DOCTOR",
+  "idColumn": "doctorid",
+  "properties": [
+    {"csvColumn": "doctorid", "neo4jProp": "doctorid", "type": "integer"},
+    {"csvColumn": "name", "neo4jProp": "name", "type": "string"}
+  ],
+  "relationships": [
+    {
+      "type": "WORKS_IN",
+      "direction": "outgoing",
+      "targetLabel": "DEPARTMENT",
+      "sourceKey": "departmentid",
+      "targetKey": "departmentid"
+    }
+  ]
+}
+
+RULES:
+- nodeLabel: UPPERCASE, singular (DOCTOR not DOCTORS)
+- idColumn: the primary key column, or null if none
+- properties: map ALL CSV columns. type is one of: string, integer, float, datetime, boolean
+- relationships: create relationships to EXISTING nodes where foreign keys match
+  Look at the CSV column names and match them to existing node properties
+  Only create relationships where the target node actually exists in the schema
+- Return ONLY valid JSON. No markdown, no explanation.`;
+
+    // ============================================================================
+    // INITIALIZATION
+    // ============================================================================
+
+    document.addEventListener('DOMContentLoaded', () => {
+      workflowState.defaultSystemPrompt = DEFAULT_SYSTEM_PROMPT;
+      workflowState.systemPrompt = DEFAULT_SYSTEM_PROMPT;
+      
+      UI.setupFileUpload('uploadArea', 'fileInput', handleFileSelected);
+      UI.updateProgressStep(1);
+    });
+
+    // ============================================================================
+    // STEP 1: FILE UPLOAD
+    // ============================================================================
+
+    async function handleFileSelected(file) {
+      const validation = UI.validateCSVFile(file);
+      if (!validation.valid) {
+        UI.showAlert(validation.error, 'error');
+        return;
+      }
+
+      workflowState.csvFile = file;
+      UI.showLoading('Uploading and analyzing CSV...');
+
+      try {
+        const result = await API.uploadCSV(file);
+
+        if (!result.success) {
+          throw new Error(result.error || 'Upload failed');
+        }
+
+        workflowState.analysis = result.analysis;
+        displayAnalysisResults(result.analysis);
+        moveToStep(2);
+        UI.showAlert(`CSV uploaded successfully! ${result.rowCount} rows analyzed.`, 'success');
+      } catch (error) {
+        UI.showAlert(`Upload failed: ${error.message}`, 'error');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    function displayAnalysisResults(analysis) {
+      const file = analysis.files ? analysis.files[0] : analysis;
+
+      document.getElementById('analysisFilename').textContent = file.filename;
+      document.getElementById('analysisRows').textContent = UI.formatNumber(file.totalRows);
+      document.getElementById('analysisColumns').textContent = file.columns.length;
+      document.getElementById('analysisSuggestedLabel').textContent = file.suggestedLabel;
+
+      // Column types
+      const colTypesHtml = file.columns.map(col => 
+        `<div><strong>${UI.escapeHtml(col.name)}:</strong> ${col.inferredType} ${col.suggestedRole === 'primary_key' ? '🔑' : col.suggestedRole === 'foreign_key' ? '🔗' : ''}</div>`
+      ).join('');
+      document.getElementById('columnTypesContainer').innerHTML = colTypesHtml;
+
+      // Sample data
+      if (file.sampleData && file.sampleData.length > 0) {
+        const sampleCols = Object.keys(file.sampleData[0]);
+        UI.renderTable(file.sampleData.slice(0, 3), 'sampleDataContainer', sampleCols);
+      }
+    }
+
+    // ============================================================================
+    // STEP 2 → STEP 3: PROCEED TO DESIGN
+    // ============================================================================
+
+    async function proceedToDesign() {
+      UI.showLoading('Loading existing Neo4j schema...');
+
+      try {
+        const schemaResult = await API.getSchema();
+        workflowState.existingSchema = schemaResult.schema_text;
+
+        // Display existing schema
+        document.getElementById('existingSchemaDisplay').innerHTML = 
+          `<pre>${UI.escapeHtml(workflowState.existingSchema)}</pre>`;
+
+        // Load system prompt into editor
+        document.getElementById('systemPromptEditor').value = workflowState.systemPrompt;
+
+        moveToStep(3);
+        UI.hideLoading();
+      } catch (error) {
+        UI.hideLoading();
+        UI.showAlert(`Failed to load schema: ${error.message}`, 'error');
+      }
+    }
+
+    function resetSystemPrompt() {
+      workflowState.systemPrompt = workflowState.defaultSystemPrompt;
+      document.getElementById('systemPromptEditor').value = workflowState.systemPrompt;
+      UI.showAlert('System prompt reset to default', 'info');
+    }
+
+    // ============================================================================
+    // STEP 3 → STEP 4: GENERATE SCHEMA DESIGN
+    // ============================================================================
+
+    async function generateSchemaDesign() {
+      // Save edited prompt
+      workflowState.systemPrompt = document.getElementById('systemPromptEditor').value;
+
+      UI.showLoading('LLM analyzing CSV and generating schema design...');
+
+      try {
+        const result = await API.generateSchema(workflowState.analysis);
+
+        if (!result.success) {
+          throw new Error(result.error || 'Schema generation failed');
+        }
+
+        workflowState.generated = result.generated;
+        workflowState.validation = result.validation;
+
+        displaySchemaDesign(result.generated, result.validation);
+        moveToStep(4);
+        UI.showAlert('Schema design generated successfully!', 'success');
+      } catch (error) {
+        UI.showAlert(`Schema generation failed: ${error.message}`, 'error');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    function displaySchemaDesign(generated, validation) {
+      // Display JSON design
+      document.getElementById('llmDesignDisplay').innerHTML = 
+        `<pre>${JSON.stringify(generated.design, null, 2)}</pre>`;
+
+      // Display statement counts
+      document.getElementById('constraintCount').textContent = generated.constraintStatements || 0;
+      document.getElementById('nodeStmtCount').textContent = generated.nodeStatements || 0;
+
+      // Display Cypher statements
+      const statementsHtml = generated.statements.map((stmt, i) => 
+        `<div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-primary);">
+          <div style="color: var(--text-muted); font-size: 0.85rem;">Statement ${i + 1}:</div>
+          <pre>${UI.escapeHtml(stmt)}</pre>
+        </div>`
+      ).join('');
+      document.getElementById('cypherStatementsDisplay').innerHTML = statementsHtml;
+
+      // Display validation
+      const validationHtml = validation.allValid 
+        ? '<div class="alert alert-success">✓ All statements validated successfully</div>'
+        : `<div class="alert alert-error"><strong>Validation Issues:</strong><br>${validation.issues.join('<br>')}</div>`;
+      document.getElementById('validationContainer').innerHTML = validationHtml;
+
+      // Enable/disable approve button
+      document.getElementById('approveBtn').disabled = !validation.allValid;
+    }
+
+    function goBackToPrompt() {
+      moveToStep(3);
+    }
+
+    // ============================================================================
+    // STEP 4 → STEP 5 → STEP 6: EXECUTE SCHEMA
+    // ============================================================================
+
+    async function approveAndExecute() {
+      moveToStep(5);
+
+      try {
+        const result = await API.executeSchema(true, false);
+
+        if (!result.success) {
+          throw new Error(result.error || 'Execution failed');
+        }
+
+        workflowState.execution = result.execution;
+        displayExecutionResults(result.execution, result.pipelineUpdate);
+        moveToStep(6);
+      } catch (error) {
+        moveToStep(4);
+        UI.showAlert(`Execution failed: ${error.message}`, 'error');
+      }
+    }
+
+    function displayExecutionResults(execution, pipelineUpdate) {
+      document.getElementById('resultsTotal').textContent = execution.totalStatements;
+      document.getElementById('resultsSuccess').textContent = execution.successCount;
+      document.getElementById('resultsErrors').textContent = execution.errorCount;
+
+      // Update badge
+      const badge = document.getElementById('resultsBadge');
+      if (execution.errorCount === 0) {
+        badge.textContent = 'Success';
+        badge.className = 'card-badge badge-success';
+      } else {
+        badge.textContent = 'Partial Success';
+        badge.className = 'card-badge badge-warning';
+      }
+
+      // Execution details
+      const detailsHtml = execution.results.map(r => {
+        const statusColor = r.status === 'success' ? 'var(--accent-success)' : 'var(--accent-error)';
+        return `
+          <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-secondary); border-left: 3px solid ${statusColor}; border-radius: 4px;">
+            <div style="color: ${statusColor}; font-weight: 600; margin-bottom: 0.25rem;">
+              ${r.status.toUpperCase()} - Statement ${r.index + 1}
+            </div>
+            <div style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-secondary);">
+              ${UI.escapeHtml(r.statement)}
+            </div>
+            ${r.error ? `<div style="color: var(--accent-error); font-size: 0.85rem; margin-top: 0.5rem;">Error: ${UI.escapeHtml(r.error)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+      document.getElementById('executionDetailsContainer').innerHTML = detailsHtml;
+
+      // Pipeline update
+      if (pipelineUpdate && pipelineUpdate.ran) {
+        document.getElementById('pipelineUpdateContainer').classList.remove('hidden');
+      }
+    }
+
+    // ============================================================================
+    // NAVIGATION
+    // ============================================================================
+
+    function moveToStep(stepNumber) {
+      workflowState.currentStep = stepNumber;
+
+      // Hide all steps
+      for (let i = 1; i <= 6; i++) {
+        const el = document.getElementById(`step${i}`);
+        if (el) el.classList.add('hidden');
+      }
+
+      // Show current step
+      const currentEl = document.getElementById(`step${stepNumber}`);
+      if (currentEl) currentEl.classList.remove('hidden');
+
+      // Update progress
+      UI.updateProgressStep(stepNumber);
+
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetWorkflow() {
+      if (confirm('Are you sure you want to start over? All progress will be lost.')) {
+        workflowState = {
+          currentStep: 1,
+          csvFile: null,
+          analysis: null,
+          systemPrompt: DEFAULT_SYSTEM_PROMPT,
+          defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
+          existingSchema: null,
+          generated: null,
+          validation: null,
+          execution: null,
+        };
+        moveToStep(1);
+        document.getElementById('fileInput').value = '';
+        UI.showAlert('Workflow reset', 'info');
+      }
+    }
+
+    function goToDashboard() {
+      window.location.href = 'dashboard.html';
+    }
+  </script>
+</body>
+</html>
