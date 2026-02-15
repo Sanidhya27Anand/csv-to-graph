@@ -1,0 +1,6 @@
+neo4j==5.26.0
+python-dotenv==1.0.1
+requests==2.32.3
+rdflib==7.0.0
+flask==3.0.0
+APScheduler==3.10.4
