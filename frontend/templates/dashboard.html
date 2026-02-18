@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Healthcare Billing Intelligence</title>
+  <link rel="stylesheet" href="/static/css/shared.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>Dashboard</h1>
+      <p>Monitor your Neo4j schema, ontology versions, and synonyms</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-tabs">
+      <a href="/" class="nav-tab">CSV Ingestion</a>
+      <a href="/dashboard" class="nav-tab active">Dashboard</a>
+      <a href="/query" class="nav-tab">Query Generator</a>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Section 1: Current Schema Overview -->
+    <div class="card">
+      <div class="card-header flex-between">
+        <h2 class="card-title">Current Neo4j Schema</h2>
+        <button class="btn btn-secondary btn-sm" onclick="refreshSchema()">
+          🔄 Refresh
+        </button>
+      </div>
+
+      <div class="grid-3 mb-3">
+        <div class="stat-card">
+          <div class="stat-value" id="totalLabels">0</div>
+          <div class="stat-label">Node Labels</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalNodes">0</div>
+          <div class="stat-label">Total Nodes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalRelTypes">0</div>
+          <div class="stat-label">Relationship Types</div>
+        </div>
+      </div>
+
+      <div id="schemaDetailsContainer">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Section 2: TTL Version Control -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Ontology Version Control</h2>
+        <span class="card-badge badge-info" id="activeVersionBadge">Loading...</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Switch TTL Version</label>
+        <p class="text-muted mb-2">Each version is a complete standalone .ttl file. Switching replaces the main file and reimports to n10s.</p>
+        <div class="flex gap-2">
+          <select id="versionSelector" class="form-select" style="flex: 1;">
+            <option value="">Loading versions...</option>
+          </select>
+          <button class="btn btn-primary" onclick="switchVersion()">
+            Switch Version
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <h3 class="mb-2">Version History</h3>
+        <div id="versionHistoryContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Ontology Viewer -->
+    <div class="card">
+      <div class="card-header flex-between">
+        <h2 class="card-title">Ontology Classes & Synonyms</h2>
+        <button class="btn btn-secondary btn-sm" onclick="refreshOntology()">
+          🔄 Refresh
+        </button>
+      </div>
+
+      <p class="text-muted mb-3">Classes from your TTL ontology with their synonyms. Format: "CLASS_NAME → synonym1, synonym2, synonym3"</p>
+
+      <div id="ontologyContainer">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Section 4: Synonym Management -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Synonym Editor</h2>
+        <span class="card-badge badge-warning">Changes create new TTL version</span>
+      </div>
+
+      <div class="alert alert-info mb-3">
+        <strong>How it works:</strong> When you save changes, the system updates the TTL file, creates a new version (e.g., v1 → v2), and reimports to n10s. Synonym resolution updates in real-time.
+      </div>
+
+      <!-- Add New Synonym -->
+      <div class="mb-3" style="background: var(--bg-secondary); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-primary);">
+        <h3 class="mb-2">Add New Synonym</h3>
+        <div class="grid-2 gap-2 mb-2">
+          <div class="form-group mb-0">
+            <label class="form-label">Neo4j Label</label>
+            <input 
+              type="text" 
+              id="newSynonymLabel" 
+              class="form-input" 
+              placeholder="e.g., DOCTOR"
+              style="text-transform: uppercase;">
+          </div>
+          <div class="form-group mb-0">
+            <label class="form-label">Synonym</label>
+            <input 
+              type="text" 
+              id="newSynonymTerm" 
+              class="form-input" 
+              placeholder="e.g., physician">
+          </div>
+        </div>
+        <button class="btn btn-success" onclick="addSynonym()">
+          + Add Synonym
+        </button>
+      </div>
+
+      <!-- Existing Synonyms Table -->
+      <div class="mt-3">
+        <h3 class="mb-2">Existing Synonyms</h3>
+        <div id="synonymTableContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 5: Neo4j Console -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Neo4j Query Console</h2>
+        <span class="card-badge badge-warning">Read-Only</span>
+      </div>
+
+      <div class="alert alert-warning mb-3">
+        <strong>Security:</strong> Only MATCH/RETURN/WITH/WHERE queries allowed. CREATE/DELETE/SET operations are blocked.
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Cypher Query</label>
+        <textarea 
+          id="cypherInput" 
+          class="form-textarea" 
+          rows="4"
+          placeholder="MATCH (n) RETURN n LIMIT 10"></textarea>
+      </div>
+
+      <div class="flex gap-2 mb-3">
+        <button class="btn btn-primary" onclick="executeConsoleQuery()">
+          ▶ Execute Query
+        </button>
+        <button class="btn btn-secondary" onclick="clearConsole()">
+          Clear
+        </button>
+      </div>
+
+      <div id="queryResultsContainer">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/shared.js"></script>
+  <script>
+    // ============================================================================
+    // STATE
+    // ============================================================================
+
+    let dashboardState = {
+      schema: null,
+      versions: [],
+      ontology: null,
+      synonyms: {},
+    };
+
+    // ============================================================================
+    // INITIALIZATION
+    // ============================================================================
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await Promise.all([
+        loadSchema(),
+        loadVersions(),
+        loadOntology(),
+        loadSynonyms(),
+      ]);
+    });
+
+    // ============================================================================
+    // SECTION 1: SCHEMA OVERVIEW
+    // ============================================================================
+
+    async function loadSchema() {
+      try {
+        // Get stats first (has node/relationship counts)
+        const statsData = await API.getDashboardStats();
+        
+        // Get detailed schema (has full node details)
+        const schemaResponse = await fetch(`${window.API_BASE || 'http://localhost:5000'}/api/schema/current`);
+        const schemaData = await schemaResponse.json();
+        
+        dashboardState.schema = schemaData.schema;
+
+        // Update stat cards from stats API
+        document.getElementById('totalLabels').textContent = statsData.stats.nodeTypes || 0;
+        document.getElementById('totalNodes').textContent = 'N/A'; // Calculate from node details
+        document.getElementById('totalRelTypes').textContent = statsData.stats.relationshipTypes || 0;
+
+        // Display node details from schema API
+        const nodeTypes = schemaData.schema.nodeTypes || [];
+        const relationships = schemaData.schema.relationships || [];
+        
+        // Calculate total nodes
+        const totalNodes = nodeTypes.reduce((sum, node) => sum + (node.count || 0), 0);
+        document.getElementById('totalNodes').textContent = UI.formatNumber(totalNodes);
+
+        let html = '<div class="grid-2 gap-2">';
+        nodeTypes.forEach(node => {
+          const count = node.count || 0;
+          const props = node.properties || [];
+          
+          html += `
+            <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-primary);">
+              <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-primary); margin-bottom: 0.5rem;">
+                :${node.label}
+              </div>
+              <div style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">
+                ${UI.formatNumber(count)} nodes
+              </div>
+              <div style="color: var(--text-muted); font-size: 0.85rem;">
+                ${props.length > 0 ? props.join(', ') : 'No properties'}
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+
+        // Relationships
+        if (relationships.length > 0) {
+          html += '<h3 style="margin-top: 1.5rem; margin-bottom: 1rem;">Relationships</h3>';
+          html += '<div class="code-block">';
+          relationships.forEach(rel => {
+            html += `<div style="margin-bottom: 0.5rem;">(:${rel.from})-[:${rel.type}]->(:${rel.to}) — ${UI.formatNumber(rel.count)} relationships</div>`;
+          });
+          html += '</div>';
+        }
+
+        document.getElementById('schemaDetailsContainer').innerHTML = html;
+      } catch (error) {
+        UI.showAlert(`Failed to load schema: ${error.message}`, 'error');
+      }
+    }
+
+    async function refreshSchema() {
+      UI.showLoading('Refreshing schema...');
+      await loadSchema();
+      UI.hideLoading();
+      UI.showAlert('Schema refreshed', 'success');
+    }
+
+    // ============================================================================
+    // SECTION 2: TTL VERSION CONTROL
+    // ============================================================================
+
+    async function loadVersions() {
+      try {
+        const data = await API.getTTLVersions();
+        dashboardState.versions = data.versions || [];
+
+        const activeVersion = data.activeVersion || 'v1';
+        document.getElementById('activeVersionBadge').textContent = `Active: ${activeVersion}`;
+
+        // Populate dropdown
+        const selector = document.getElementById('versionSelector');
+        selector.innerHTML = dashboardState.versions.map(v => 
+          `<option value="${v.version}" ${v.isActive ? 'selected' : ''}>
+            ${v.version} - ${v.description} (${new Date(v.timestamp).toLocaleDateString()})
+          </option>`
+        ).join('');
+
+        // Version history table
+        const historyHtml = `
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Description</th>
+                  <th>Timestamp</th>
+                  <th>Size</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${dashboardState.versions.map(v => `
+                  <tr>
+                    <td><strong>${v.version}</strong></td>
+                    <td>${UI.escapeHtml(v.description)}</td>
+                    <td>${new Date(v.timestamp).toLocaleString()}</td>
+                    <td>${(v.sizeBytes / 1024).toFixed(1)} KB</td>
+                    <td>
+                      ${v.isActive 
+                        ? '<span class="badge-success" style="padding: 0.25rem 0.5rem; border-radius: 4px;">Active</span>' 
+                        : '<span class="badge-info" style="padding: 0.25rem 0.5rem; border-radius: 4px;">Archived</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById('versionHistoryContainer').innerHTML = historyHtml;
+      } catch (error) {
+        UI.showAlert(`Failed to load versions: ${error.message}`, 'error');
+      }
+    }
+
+    async function switchVersion() {
+      const selector = document.getElementById('versionSelector');
+      const version = selector.value;
+
+      if (!version) {
+        UI.showAlert('Please select a version', 'warning');
+        return;
+      }
+
+      const confirmed = confirm(`Switch to ${version}? This will:\n1. Replace the main TTL file\n2. Reimport to n10s\n3. Update synonym resolution`);
+      if (!confirmed) return;
+
+      UI.showLoading(`Switching to ${version}...`);
+
+      try {
+        const result = await API.switchTTLVersion(version);
+
+        if (result.success) {
+          await Promise.all([loadVersions(), loadOntology(), loadSynonyms()]);
+          UI.showAlert(`Successfully switched to ${version}`, 'success');
+        } else {
+          throw new Error(result.error || 'Switch failed');
+        }
+      } catch (error) {
+        UI.showAlert(`Version switch failed: ${error.message}`, 'error');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    // ============================================================================
+    // SECTION 3: ONTOLOGY VIEWER
+    // ============================================================================
+
+    async function loadOntology() {
+      try {
+        const data = await API.getOntology();
+        dashboardState.ontology = data;
+
+        // API returns: {"appointments": {neo4j_label: "APPOINTMENT"}, "doc": {neo4j_label: "DOCTOR"}}
+        // We need: {"APPOINTMENT": ["appointments"], "DOCTOR": ["doc", "physician"]}
+        
+        const synonymsByLabel = data.synonyms || {};
+        const classSynonyms = {};
+        
+        // Invert: synonym -> label becomes label -> [synonyms]
+        Object.entries(synonymsByLabel).forEach(([synonym, info]) => {
+          const label = info.neo4j_label || info.ontology_class;
+          if (!label) return;
+          
+          if (!classSynonyms[label]) {
+            classSynonyms[label] = [];
+          }
+          classSynonyms[label].push(synonym);
+        });
+
+        // Display in clean card format
+        let html = '<div class="grid-2 gap-2">';
+        Object.entries(classSynonyms).sort().forEach(([label, syns]) => {
+          html += `
+            <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-primary);">
+              <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-primary); margin-bottom: 0.5rem;">
+                ${UI.escapeHtml(label)}
+              </div>
+              <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                → ${syns.map(s => UI.escapeHtml(s)).join(', ')}
+              </div>
+            </div>
+          `;
+        });
+        html += '</div>';
+
+        if (Object.keys(classSynonyms).length === 0) {
+          html = '<p class="text-muted">No ontology classes found</p>';
+        }
+
+        document.getElementById('ontologyContainer').innerHTML = html;
+      } catch (error) {
+        console.error('Ontology load error:', error);
+        UI.showAlert(`Failed to load ontology: ${error.message}`, 'error');
+      }
+    }
+
+    async function refreshOntology() {
+      UI.showLoading('Refreshing ontology...');
+      await loadOntology();
+      UI.hideLoading();
+      UI.showAlert('Ontology refreshed', 'success');
+    }
+
+    // ============================================================================
+    // SECTION 4: SYNONYM MANAGEMENT
+    // ============================================================================
+
+    async function loadSynonyms() {
+      try {
+        const data = await API.getSynonyms();
+        
+        // API returns: { "DOCTOR": ["physician", "doc"], "PATIENT": ["patient", "pt"] }
+        // We need to invert it to: { "physician": {neo4j_label: "DOCTOR"}, ... }
+        const synonymsByLabel = data.synonyms || {};
+        dashboardState.synonyms = {};
+        
+        // Invert the structure
+        Object.entries(synonymsByLabel).forEach(([neoLabel, synonymList]) => {
+          if (Array.isArray(synonymList)) {
+            synonymList.forEach(syn => {
+              dashboardState.synonyms[syn] = {
+                neo4j_label: neoLabel,
+                type: 'CLASS'
+              };
+            });
+          }
+        });
+
+        // Build table
+        const rows = [];
+        Object.entries(dashboardState.synonyms).forEach(([synonym, info]) => {
+          rows.push({
+            synonym,
+            neo4j_label: info.neo4j_label,
+            type: info.type,
+          });
+        });
+
+        if (rows.length === 0) {
+          document.getElementById('synonymTableContainer').innerHTML = 
+            '<p class="text-muted">No synonyms defined yet</p>';
+          return;
+        }
+
+        let html = `
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Synonym</th>
+                  <th>Maps To (Neo4j Label)</th>
+                  <th>Type</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        rows.sort((a, b) => a.neo4j_label.localeCompare(b.neo4j_label)).forEach(row => {
+          html += `
+            <tr>
+              <td><code>${UI.escapeHtml(row.synonym)}</code></td>
+              <td><strong>${UI.escapeHtml(row.neo4j_label)}</strong></td>
+              <td><span class="badge-info" style="padding: 0.25rem 0.5rem; border-radius: 4px;">${row.type}</span></td>
+              <td>
+                <button class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;" 
+                        onclick='deleteSynonymConfirm("${UI.escapeHtml(row.synonym)}")'>
+                  Delete
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+
+        html += `
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        document.getElementById('synonymTableContainer').innerHTML = html;
+      } catch (error) {
+        console.error('Synonym load error:', error);
+        UI.showAlert(`Failed to load synonyms: ${error.message}`, 'error');
+      }
+    }
+
+    async function addSynonym() {
+      const label = document.getElementById('newSynonymLabel').value.trim().toUpperCase();
+      const term = document.getElementById('newSynonymTerm').value.trim().toLowerCase();
+
+      if (!label || !term) {
+        UI.showAlert('Both label and synonym are required', 'warning');
+        return;
+      }
+
+      UI.showLoading('Adding synonym...');
+
+      try {
+        // The API expects: { label, neo4j_label, synonyms: [array] }
+        const result = await API.saveSynonym({
+          label: label,
+          neo4j_label: label,
+          synonyms: [term], // Pass as array
+        });
+
+        if (result.success) {
+          document.getElementById('newSynonymLabel').value = '';
+          document.getElementById('newSynonymTerm').value = '';
+          await Promise.all([loadSynonyms(), loadOntology(), loadVersions()]);
+          UI.showAlert(`Synonym added: "${term}" → ${label}. New TTL version created.`, 'success');
+        } else {
+          throw new Error(result.error || 'Failed to add synonym');
+        }
+      } catch (error) {
+        UI.showAlert(`Failed to add synonym: ${error.message}`, 'error');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    async function deleteSynonymConfirm(synonym) {
+      const confirmed = confirm(`Delete synonym "${synonym}"?\n\nThis will:\n1. Update the TTL file\n2. Create a new version\n3. Reimport to n10s`);
+      if (!confirmed) return;
+
+      UI.showLoading('Deleting synonym...');
+
+      try {
+        const result = await API.deleteSynonym(synonym);
+
+        if (result.success) {
+          await Promise.all([loadSynonyms(), loadOntology(), loadVersions()]);
+          UI.showAlert(`Synonym "${synonym}" deleted. New TTL version created.`, 'success');
+        } else {
+          throw new Error(result.error || 'Failed to delete synonym');
+        }
+      } catch (error) {
+        UI.showAlert(`Failed to delete synonym: ${error.message}`, 'error');
+      } finally {
+        UI.hideLoading();
+      }
+    }
+
+    // ============================================================================
+    // SECTION 5: NEO4J CONSOLE
+    // ============================================================================
+
+    async function executeConsoleQuery() {
+      const cypher = document.getElementById('cypherInput').value.trim();
+
+      if (!cypher) {
+        UI.showAlert('Please enter a Cypher query', 'warning');
+        return;
+      }
+
+      // Client-side validation
+      const validation = UI.validateCypher(cypher);
+      if (!validation.valid) {
+        UI.showAlert(validation.error, 'error');
+        return;
+      }
+
+      UI.showLoading('Executing query...');
+
+      try {
+        // The actual API returns { success, results, count, executionTime }
+        const response = await fetch(`${window.API_BASE || 'http://localhost:5000'}/api/neo4j/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: cypher }),
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.error || 'Query failed');
+        }
+
+        displayQueryResults(result);
+        UI.hideLoading();
+        UI.showAlert(`Query executed: ${result.count} rows returned`, 'success');
+      } catch (error) {
+        UI.hideLoading();
+        document.getElementById('queryResultsContainer').innerHTML = `
+          <div class="alert alert-error">
+            <strong>Query Error:</strong><br>${UI.escapeHtml(error.message)}
+          </div>
+        `;
+      }
+    }
+
+    function displayQueryResults(result) {
+      const container = document.getElementById('queryResultsContainer');
+
+      if (!result.results || result.results.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">Query returned no results</div>';
+        return;
+      }
+
+      let html = `
+        <div class="alert alert-success mb-2">
+          Query executed successfully: ${result.count} rows in ${result.executionTime}ms
+        </div>
+      `;
+
+      UI.renderTable(result.results, 'queryResultsContainer');
+      
+      // Prepend the success alert
+      container.innerHTML = html + container.innerHTML;
+    }
+
+    function clearConsole() {
+      document.getElementById('cypherInput').value = '';
+      document.getElementById('queryResultsContainer').innerHTML = '';
+    }
+  </script>
+</body>
+</html>
