@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Query Generator - Healthcare Billing Intelligence</title>
+  <link rel="stylesheet" href="/static/css/shared.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>Query Generator</h1>
+      <p>Ask questions in natural language and get Cypher queries powered by DeepSeek-V3</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-tabs">
+      <a href="/" class="nav-tab">CSV Ingestion</a>
+      <a href="/dashboard" class="nav-tab">Dashboard</a>
+      <a href="/query" class="nav-tab active">Query Generator</a>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Main Query Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Natural Language Query</h2>
+        <span class="card-badge badge-info">AI-Powered</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Ask a question about your healthcare billing data</label>
+        <textarea 
+          id="questionInput" 
+          class="form-textarea" 
+          rows="3"
+          placeholder="Examples:
+• How many patients received cardiology services?
+• What are the top 5 most expensive services?
+• Show all departments and their total charges
+• Which services cost more than $1000?"></textarea>
+      </div>
+
+      <div class="flex gap-2">
+        <button class="btn btn-primary" onclick="generateQuery()">
+          ✨ Generate Cypher
+        </button>
+        <button class="btn btn-secondary" onclick="clearQuery()">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Card -->
+    <div id="resultsCard" class="card hidden">
+      <div class="card-header flex-between">
+        <h2 class="card-title">Generated Query & Results</h2>
+        <button class="btn btn-secondary btn-sm" onclick="copyGeneratedCypher()">
+          📋 Copy Cypher
+        </button>
+      </div>
+
+      <!-- Resolved Synonyms -->
+      <div id="resolvedSynonymsSection" class="mb-3 hidden">
+        <h3 class="mb-2">Resolved Synonyms</h3>
+        <div id="resolvedSynonymsContainer" class="code-block">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Generated Cypher -->
+      <div class="mb-3">
+        <h3 class="mb-2">Generated Cypher</h3>
+        <div id="generatedCypherContainer" class="code-block">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Execution Stats -->
+      <div class="grid-3 mb-3">
+        <div class="stat-card">
+          <div class="stat-value" id="resultRowCount">0</div>
+          <div class="stat-label">Rows Returned</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="resultLatency">0ms</div>
+          <div class="stat-label">Query Time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="resultModel">DeepSeek-V3</div>
+          <div class="stat-label">Model Used</div>
+        </div>
+      </div>
+
+      <!-- Query Results Table -->
+      <div class="mb-3">
+        <h3 class="mb-2">Results</h3>
+        <div id="queryResultsContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Knowledge Base Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Knowledge Base</h2>
+        <span class="card-badge badge-info">Reference</span>
+      </div>
+
+      <p class="text-muted mb-3">This is the context the LLM uses to generate accurate queries</p>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 mb-3">
+        <button class="btn btn-primary" id="tabSchema" onclick="showKnowledgeTab('schema')">
+          Schema
+        </button>
+        <button class="btn btn-secondary" id="tabOntology" onclick="showKnowledgeTab('ontology')">
+          Ontology
+        </button>
+        <button class="btn btn-secondary" id="tabTTL" onclick="showKnowledgeTab('ttl')">
+          TTL File
+        </button>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="tabContentSchema" class="tab-content">
+        <h3 class="mb-2">Neo4j Schema</h3>
+        <div id="schemaContent" class="code-block" style="max-height: 400px;">
+          Loading schema...
+        </div>
+      </div>
+
+      <div id="tabContentOntology" class="tab-content hidden">
+        <h3 class="mb-2">Ontology Classes & Synonyms</h3>
+        <div id="ontologyContent">
+          Loading ontology...
+        </div>
+      </div>
+
+      <div id="tabContentTTL" class="tab-content hidden">
+        <h3 class="mb-2">TTL File Content</h3>
+        <div id="ttlContent" class="code-block" style="max-height: 400px;">
+          Loading TTL file...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/shared.js"></script>
+  <script>
+    // ============================================================================
+    // STATE
+    // ============================================================================
+
+    let queryState = {
+      schema: null,
+      ontology: null,
+      ttl: null,
+      lastQuery: null,
+      lastResults: null,
+    };
+
+    // ============================================================================
+    // INITIALIZATION
+    // ============================================================================
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadKnowledgeBase();
+    });
+
+    async function loadKnowledgeBase() {
+      try {
+        // Load schema
+        const schemaData = await API.getSchema();
+        queryState.schema = schemaData.schema_text;
+        document.getElementById('schemaContent').innerHTML = 
+          `<pre>${UI.escapeHtml(queryState.schema)}</pre>`;
+
+        // Load ontology
+        const ontologyData = await API.getOntology();
+        queryState.ontology = ontologyData;
+        displayOntology(ontologyData);
+
+        // Load TTL
+        const ttlData = await API.getTTLContent();
+        queryState.ttl = ttlData.ttl_content;
+        document.getElementById('ttlContent').innerHTML = 
+          `<pre>${UI.escapeHtml(queryState.ttl)}</pre>`;
+      } catch (error) {
+        console.error('Failed to load knowledge base:', error);
+      }
+    }
+
+    function displayOntology(data) {
+      // Build class → synonyms map
+      // API returns: {"synonym": {neo4j_label: "LABEL"}}
+      const classSynonyms = {};
+      Object.entries(data.synonyms || {}).forEach(([synonym, info]) => {
+        const neoLabel = info.neo4j_label || info.ontology_class;
+        if (!neoLabel) return;
+        
+        if (!classSynonyms[neoLabel]) {
+          classSynonyms[neoLabel] = [];
+        }
+        classSynonyms[neoLabel].push(synonym);
+      });
+
+      let html = '<div class="grid-2 gap-2">';
+      Object.entries(classSynonyms).sort().forEach(([label, syns]) => {
+        html += `
+          <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-primary);">
+            <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent-primary); margin-bottom: 0.5rem;">
+              ${UI.escapeHtml(label)}
+            </div>
+            <div style="color: var(--text-secondary); font-size: 0.9rem;">
+              → ${syns.map(s => UI.escapeHtml(s)).join(', ')}
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+
+      document.getElementById('ontologyContent').innerHTML = html;
+    }
+
+    function showKnowledgeTab(tab) {
+      // Update button styles
+      document.getElementById('tabSchema').className = 
+        tab === 'schema' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('tabOntology').className = 
+        tab === 'ontology' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('tabTTL').className = 
+        tab === 'ttl' ? 'btn btn-primary' : 'btn btn-secondary';
+
+      // Show/hide content
+      document.getElementById('tabContentSchema').classList.toggle('hidden', tab !== 'schema');
+      document.getElementById('tabContentOntology').classList.toggle('hidden', tab !== 'ontology');
+      document.getElementById('tabContentTTL').classList.toggle('hidden', tab !== 'ttl');
+    }
+
+    // ============================================================================
+    // QUERY GENERATION
+    // ============================================================================
+
+    async function generateQuery() {
+      const question = document.getElementById('questionInput').value.trim();
+
+      if (!question) {
+        UI.showAlert('Please enter a question', 'warning');
+        return;
+      }
+
+      UI.showLoading('Generating Cypher query...');
+
+      try {
+        const result = await API.generateCypher(question);
+
+        if (result.results && result.results.deepseek_v3) {
+          const queryResult = result.results.deepseek_v3;
+          
+          if (!queryResult.valid) {
+            throw new Error(queryResult.error || 'Query validation failed');
+          }
+
+          queryState.lastQuery = queryResult;
+          displayQueryResults(queryResult);
+          document.getElementById('resultsCard').classList.remove('hidden');
+          
+          UI.hideLoading();
+          UI.showAlert(`Query generated successfully! ${queryResult.row_count} rows returned.`, 'success');
+        } else {
+          throw new Error('Unexpected response format');
+        }
+      } catch (error) {
+        UI.hideLoading();
+        UI.showAlert(`Query generation failed: ${error.message}`, 'error');
+      }
+    }
+
+    function displayQueryResults(result) {
+      // Display resolved synonyms if available
+      if (result.resolved_synonyms && result.resolved_synonyms.length > 0) {
+        document.getElementById('resolvedSynonymsSection').classList.remove('hidden');
+        const synonymsHtml = result.resolved_synonyms.map(s => 
+          `<div>"${s.user_term}" → ${s.maps_to} (${s.type})</div>`
+        ).join('');
+        document.getElementById('resolvedSynonymsContainer').innerHTML = synonymsHtml;
+      } else {
+        document.getElementById('resolvedSynonymsSection').classList.add('hidden');
+      }
+
+      // Display generated Cypher
+      const cypherHtml = UI.formatCypher(result.cypher);
+      document.getElementById('generatedCypherContainer').innerHTML = 
+        `<pre>${cypherHtml}</pre>`;
+
+      // Update stats
+      document.getElementById('resultRowCount').textContent = result.row_count || 0;
+      document.getElementById('resultLatency').textContent = `${result.latency_ms || 0}ms`;
+      document.getElementById('resultModel').textContent = result.model_name || 'DeepSeek-V3';
+
+      // Display results table
+      if (result.data && result.data.length > 0) {
+        UI.renderTable(result.data, 'queryResultsContainer');
+      } else {
+        document.getElementById('queryResultsContainer').innerHTML = 
+          '<div class="alert alert-info">Query returned no results</div>';
+      }
+
+      // Scroll to results
+      document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function copyGeneratedCypher() {
+      if (!queryState.lastQuery || !queryState.lastQuery.cypher) {
+        UI.showAlert('No query to copy', 'warning');
+        return;
+      }
+
+      const success = await UI.copyToClipboard(queryState.lastQuery.cypher);
+      if (success) {
+        UI.showAlert('Cypher copied to clipboard!', 'success');
+      } else {
+        UI.showAlert('Failed to copy to clipboard', 'error');
+      }
+    }
+
+    function clearQuery() {
+      document.getElementById('questionInput').value = '';
+      document.getElementById('resultsCard').classList.add('hidden');
+      queryState.lastQuery = null;
+      queryState.lastResults = null;
+    }
+  </script>
+</body>
+</html>
