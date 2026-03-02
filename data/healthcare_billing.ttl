@@ -1,0 +1,315 @@
+# =============================================================================
+# Healthcare Billing Ontology
+# Format: Turtle (TTL)
+# Version: 1.0.1 - Updated to match full Neo4j schema
+#
+# Namespace: http://example.org/healthcare-billing#
+# =============================================================================
+
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix hcb:  <http://example.org/healthcare-billing#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+@base <http://example.org/healthcare-billing> .
+
+# =============================================================================
+# ONTOLOGY DECLARATION
+# =============================================================================
+
+<http://example.org/healthcare-billing> a owl:Ontology ;
+    rdfs:label   "Healthcare Billing Ontology" ;
+    rdfs:comment "Ontology for hospital billing and patient services domain" ;
+    owl:versionInfo "1.0.1" .
+
+# =============================================================================
+# CLASSES — Top-level (abstract hierarchy)
+# =============================================================================
+
+hcb:Entity a owl:Class ;
+    rdfs:label   "Entity" ;
+    rdfs:comment "Top-level class for all entities in the healthcare billing domain" .
+
+hcb:Person a owl:Class ;
+    rdfs:subClassOf hcb:Entity ;
+    rdfs:label   "Person" ;
+    rdfs:comment "A human being involved in healthcare" .
+
+hcb:Organization a owl:Class ;
+    rdfs:subClassOf hcb:Entity ;
+    rdfs:label   "Organization" ;
+    rdfs:comment "An organizational unit within the hospital" .
+
+hcb:BillableItem a owl:Class ;
+    rdfs:subClassOf hcb:Entity ;
+    rdfs:label   "Billable Item" ;
+    rdfs:comment "Any item or service that can be billed" .
+
+hcb:FinancialRecord a owl:Class ;
+    rdfs:subClassOf hcb:Entity ;
+    rdfs:label   "Financial Record" ;
+    rdfs:comment "A record of financial transactions" .
+
+# =============================================================================
+# CLASSES — Domain-specific (mapped to Neo4j node labels)
+# =============================================================================
+
+hcb:Patient a owl:Class ;
+    rdfs:subClassOf  hcb:Person ;
+    rdfs:label       "Patient" ;
+    rdfs:comment     "A person receiving medical services. Maps to Neo4j :Patient node." ;
+    hcb:mapsToNeo4j  "Patient" ;
+    skos:altLabel    "customer" , "client" , "person" .
+
+hcb:Department a owl:Class ;
+    rdfs:subClassOf  hcb:Organization ;
+    rdfs:label       "Department" ;
+    rdfs:comment     "A hospital department that provides services. Maps to Neo4j :DEPARTMENT node." ;
+    hcb:mapsToNeo4j  "DEPARTMENT" ;
+    skos:altLabel    "unit" , "division" , "ward" .
+
+hcb:Service a owl:Class ;
+    rdfs:subClassOf  hcb:BillableItem ;
+    rdfs:label       "Service" ;
+    rdfs:comment     "A medical service provided to patients. Maps to Neo4j :SERVICES node." ;
+    hcb:mapsToNeo4j  "SERVICES" ;
+    skos:altLabel    "treatment" , "procedure" , "medical service" .
+
+hcb:Charge a owl:Class ;
+    rdfs:subClassOf  hcb:FinancialRecord ;
+    rdfs:label       "Charge" ;
+    rdfs:comment     "A billing charge for services rendered. Maps to Neo4j :CHARGES node." ;
+    hcb:mapsToNeo4j  "CHARGES" ;
+    skos:altLabel    "bill" , "fee" , "cost" , "price" , "expense" .
+
+hcb:Category a owl:Class ;
+    rdfs:subClassOf  hcb:Entity ;
+    rdfs:label       "Category" ;
+    rdfs:comment     "A classification category for items. Maps to Neo4j :CATEGORIES node." ;
+    hcb:mapsToNeo4j  "CATEGORIES" .
+
+# =============================================================================
+# OBJECT PROPERTIES (map to Neo4j relationship types)
+# =============================================================================
+
+hcb:receivesService a owl:ObjectProperty ;
+    rdfs:label       "receives service" ;
+    rdfs:comment     "A patient receives a medical service. Maps to Neo4j :RECEIVES relationship." ;
+    rdfs:domain      hcb:Patient ;
+    rdfs:range       hcb:Service ;
+    hcb:mapsToNeo4j  "RECEIVES" .
+
+hcb:providesService a owl:ObjectProperty ;
+    rdfs:label       "provides service" ;
+    rdfs:comment     "A department provides a medical service. Maps to Neo4j :PROVIDES relationship." ;
+    rdfs:domain      hcb:Department ;
+    rdfs:range       hcb:Service ;
+    hcb:mapsToNeo4j  "PROVIDES" .
+
+hcb:hasCharge a owl:ObjectProperty ;
+    rdfs:label       "has charge" ;
+    rdfs:comment     "A service has an associated charge. Maps to Neo4j :COST relationship." ;
+    rdfs:domain      hcb:Service ;
+    rdfs:range       hcb:Charge ;
+    hcb:mapsToNeo4j  "COST" .
+
+hcb:partOfCategory a owl:ObjectProperty ;
+    rdfs:label       "part of category" ;
+    rdfs:comment     "A service belongs to a category. Maps to Neo4j :PARTOF relationship." ;
+    rdfs:domain      hcb:Service ;
+    rdfs:range       hcb:Category ;
+    hcb:mapsToNeo4j  "PARTOF" .
+
+hcb:treats a owl:ObjectProperty ;
+    rdfs:label       "treats" ;
+    rdfs:comment     "A department treats a patient. Maps to Neo4j :TREAT relationship." ;
+    rdfs:domain      hcb:Department ;
+    rdfs:range       hcb:Patient ;
+    hcb:mapsToNeo4j  "TREAT" .
+
+# =============================================================================
+# DATATYPE PROPERTIES — Patient
+# =============================================================================
+
+hcb:patientId a owl:DatatypeProperty ;
+    rdfs:label       "patient ID" ;
+    rdfs:comment     "Unique identifier for a patient (ipid)" ;
+    rdfs:domain      hcb:Patient ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "ipid" .
+
+hcb:billNumber a owl:DatatypeProperty ;
+    rdfs:label       "bill number" ;
+    rdfs:domain      hcb:Patient ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "billno" .
+
+hcb:serialNumber a owl:DatatypeProperty ;
+    rdfs:label       "serial number" ;
+    rdfs:domain      hcb:Patient ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "serialno" .
+
+hcb:hospitalLocationId a owl:DatatypeProperty ;
+    rdfs:label       "hospital location ID" ;
+    rdfs:domain      hcb:Patient ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "hsplocationid" .
+
+# =============================================================================
+# DATATYPE PROPERTIES — Department
+# =============================================================================
+
+hcb:departmentId a owl:DatatypeProperty ;
+    rdfs:label       "department ID" ;
+    rdfs:domain      hcb:Department ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "departmentid" .
+
+hcb:departmentName a owl:DatatypeProperty ;
+    rdfs:label       "department name" ;
+    rdfs:domain      hcb:Department ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "departmentname" .
+
+# =============================================================================
+# DATATYPE PROPERTIES — Service
+# =============================================================================
+
+hcb:serviceId a owl:DatatypeProperty ;
+    rdfs:label       "service ID" ;
+    rdfs:domain      hcb:Service ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "serviceid" .
+
+hcb:serviceName a owl:DatatypeProperty ;
+    rdfs:label       "service name" ;
+    rdfs:domain      hcb:Service ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "servicename" .
+
+# =============================================================================
+# DATATYPE PROPERTIES — Charge
+# =============================================================================
+
+hcb:amount a owl:DatatypeProperty ;
+    rdfs:label       "amount" ;
+    rdfs:comment     "The base charge amount" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:double ;
+    hcb:mapsToNeo4j  "amount" .
+
+hcb:patientAmount a owl:DatatypeProperty ;
+    rdfs:label       "patient amount" ;
+    rdfs:comment     "Amount charged to patient" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:double ;
+    hcb:mapsToNeo4j  "patientamount" .
+
+hcb:finalAmount a owl:DatatypeProperty ;
+    rdfs:label       "final amount" ;
+    rdfs:comment     "Final amount after adjustments" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:double ;
+    hcb:mapsToNeo4j  "finalamount" .
+
+hcb:itemName a owl:DatatypeProperty ;
+    rdfs:label       "item name" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "itemname" .
+
+hcb:itemCode a owl:DatatypeProperty ;
+    rdfs:label       "item code" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "itemcode" .
+
+hcb:fromDateTime a owl:DatatypeProperty ;
+    rdfs:label       "from date time" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:dateTime ;
+    hcb:mapsToNeo4j  "fromdatetime" .
+
+hcb:toDateTime a owl:DatatypeProperty ;
+    rdfs:label       "to date time" ;
+    rdfs:domain      hcb:Charge ;
+    rdfs:range       xsd:dateTime ;
+    hcb:mapsToNeo4j  "todatetime" .
+
+# =============================================================================
+# DATATYPE PROPERTIES — Category
+# =============================================================================
+
+hcb:categoryId a owl:DatatypeProperty ;
+    rdfs:label       "category ID" ;
+    rdfs:domain      hcb:Category ;
+    rdfs:range       xsd:long ;
+    hcb:mapsToNeo4j  "itemcategoryid" .
+
+hcb:categoryName a owl:DatatypeProperty ;
+    rdfs:label       "category name" ;
+    rdfs:domain      hcb:Category ;
+    rdfs:range       xsd:string ;
+    hcb:mapsToNeo4j  "itemcategoryname" .
+
+# =============================================================================
+# CUSTOM ANNOTATION PROPERTY
+# =============================================================================
+
+hcb:mapsToNeo4j a owl:AnnotationProperty ;
+    rdfs:label   "maps to Neo4j" ;
+    rdfs:comment "Specifies the corresponding Neo4j label or relationship type" .
+
+
+# --- New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR (2026-02-08 09:01) ---
+hcb:Appointment a owl:Class ;
+    rdfs:subClassOf  hcb:Entity ;
+    rdfs:label       "Appointment" ;
+    rdfs:comment     "A scheduled medical visit. Maps to Neo4j :APPOINTMENT node." ;
+    hcb:mapsToNeo4j  "APPOINTMENT" ;
+    skos:altLabel    "visit" , "consultation" , "booking" , "session" , "meeting" , "schedule" , "appointments" .
+
+hcb:Category a owl:Class ;
+    rdfs:subClassOf  hcb:Entity ;
+    rdfs:label       "Category" ;
+    rdfs:comment     "A classification of billable items. Maps to Neo4j :CATEGORIES node." ;
+    hcb:mapsToNeo4j  "CATEGORIES" ;
+    skos:altLabel    "classification" , "type" , "group" , "class" , "category" , "item group" , "categories" .
+
+hcb:Charge a owl:Class ;
+    rdfs:subClassOf  hcb:BillableItem ;
+    rdfs:label       "Charge" ;
+    rdfs:comment     "A financial charge for services rendered. Maps to Neo4j :CHARGES node." ;
+    hcb:mapsToNeo4j  "CHARGES" ;
+    skos:altLabel    "bill" , "fee" , "cost" , "payment" , "invoice" , "expense" , "charges" .
+
+hcb:Department a owl:Class ;
+    rdfs:subClassOf  hcb:Organization ;
+    rdfs:label       "Department" ;
+    rdfs:comment     "A hospital department providing services. Maps to Neo4j :DEPARTMENT node." ;
+    hcb:mapsToNeo4j  "DEPARTMENT" ;
+    skos:altLabel    "unit" , "division" , "section" , "clinic" , "ward" , "dept" , "departments" .
+
+hcb:Doctor a owl:Class ;
+    rdfs:subClassOf  hcb:Person ;
+    rdfs:label       "Doctor" ;
+    rdfs:comment     "A medical professional. Maps to Neo4j :DOCTOR node." ;
+    hcb:mapsToNeo4j  "DOCTOR" ;
+    skos:altLabel    "physician" , "doc" , "md" , "medical doctor" , "clinician" , "practitioner" , "attending" , "doctors" .
+
+hcb:Patient a owl:Class ;
+    rdfs:subClassOf  hcb:Person ;
+    rdfs:label       "Patient" ;
+    rdfs:comment     "A person receiving medical services. Maps to Neo4j :Patient node." ;
+    hcb:mapsToNeo4j  "Patient" ;
+    skos:altLabel    "client" , "case" , "subject" , "inpatient" , "outpatient" , "pt" , "patients" .
+
+hcb:Service a owl:Class ;
+    rdfs:subClassOf  hcb:BillableItem ;
+    rdfs:label       "Service" ;
+    rdfs:comment     "A medical service provided. Maps to Neo4j :SERVICES node." ;
+    hcb:mapsToNeo4j  "SERVICES" ;
+    skos:altLabel    "procedure" , "treatment" , "care" , "test" , "examination" , "medical service" , "services" .
