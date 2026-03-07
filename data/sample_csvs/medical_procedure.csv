@@ -1,0 +1,21 @@
+procedure_id,procedure_name,category,base_cost,duration_minutes,requires_anesthesia
+1,Electrocardiogram,Diagnostic,250.00,30,false
+2,MRI Brain Scan,Imaging,1500.00,60,false
+3,CT Scan Chest,Imaging,800.00,45,false
+4,Cardiac Catheterization,Interventional,5000.00,120,true
+5,Knee Arthroscopy,Surgical,3500.00,90,true
+6,Colonoscopy,Diagnostic,1200.00,45,true
+7,Blood Chemistry Panel,Laboratory,150.00,15,false
+8,X-Ray Chest,Imaging,200.00,20,false
+9,Ultrasound Abdomen,Imaging,400.00,30,false
+10,Endoscopy Upper GI,Diagnostic,1000.00,30,true
+11,Lumbar Puncture,Diagnostic,600.00,45,true
+12,Bone Density Scan,Imaging,300.00,30,false
+13,Stress Test Cardiac,Diagnostic,500.00,60,false
+14,Biopsy Tissue,Diagnostic,800.00,30,true
+15,Chemotherapy Infusion,Treatment,2500.00,180,false
+16,Physical Therapy Session,Rehabilitation,150.00,60,false
+17,Dialysis Treatment,Treatment,1800.00,240,false
+18,Angioplasty,Interventional,8000.00,150,true
+19,Tonsillectomy,Surgical,2500.00,60,true
+20,Appendectomy,Surgical,4500.00,90,true
