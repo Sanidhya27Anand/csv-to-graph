@@ -1,0 +1,6 @@
+doctorid,name,specialization,license_number,departmentid
+1,Dr. Smith,Cardiology,LIC001,101
+2,Dr. Johnson,Neurology,LIC002,102
+3,Dr. Williams,Orthopedics,LIC003,103
+4,Dr. Brown,Pediatrics,LIC004,104
+5,Dr. Davis,Oncology,LIC005,105
