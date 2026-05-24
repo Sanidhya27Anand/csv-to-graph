@@ -1,0 +1,11 @@
+nurseid,name,specialization,departmentid,yearsofexperience,email,phone
+N001,Sarah Johnson,Emergency Care,D001,8,sjohnson@hospital.com,555-0101
+N002,Michael Chen,Pediatrics,D002,5,mchen@hospital.com,555-0102
+N003,Emily Rodriguez,Surgical,D003,12,erodriguez@hospital.com,555-0103
+N004,James Williams,ICU,D001,15,jwilliams@hospital.com,555-0104
+N005,Maria Garcia,Oncology,D004,7,mgarcia@hospital.com,555-0105
+N006,David Kim,Cardiology,D005,10,dkim@hospital.com,555-0106
+N007,Jennifer Lee,Orthopedics,D003,6,jlee@hospital.com,555-0107
+N008,Robert Taylor,Neurology,D006,9,rtaylor@hospital.com,555-0108
+N009,Lisa Anderson,Maternity,D002,4,landerson@hospital.com,555-0109
+N010,Christopher Martin,Radiology,D007,11,cmartin@hospital.com,555-0110
