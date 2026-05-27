@@ -1,0 +1,16 @@
+medicationid,medicationname,category,unitprice,manufacturer,requiresprescription,stockquantity
+MED001,Amoxicillin,Antibiotic,12.50,PharmaCorp,TRUE,500
+MED002,Ibuprofen,Pain Relief,8.99,MediCare Inc,FALSE,1200
+MED003,Lisinopril,Blood Pressure,15.75,CardioMeds,TRUE,800
+MED004,Metformin,Diabetes,18.20,DiabetesCare,TRUE,600
+MED005,Omeprazole,Acid Reflux,22.50,GastroPharma,TRUE,450
+MED006,Atorvastatin,Cholesterol,25.00,HeartHealth,TRUE,700
+MED007,Albuterol,Respiratory,30.00,BreatheEasy,TRUE,300
+MED008,Levothyroxine,Thyroid,14.99,ThyroidMeds,TRUE,900
+MED009,Aspirin,Pain Relief,5.49,GenericMeds,FALSE,2000
+MED010,Losartan,Blood Pressure,19.99,CardioMeds,TRUE,550
+MED011,Gabapentin,Nerve Pain,28.75,NeuroPharm,TRUE,400
+MED012,Hydrochlorothiazide,Diuretic,11.25,RenalCare,TRUE,750
+MED013,Sertraline,Antidepressant,32.50,MindHealth,TRUE,350
+MED014,Prednisone,Steroid,16.80,InflamMeds,TRUE,425
+MED015,Ciprofloxacin,Antibiotic,21.00,PharmaCorp,TRUE,380
