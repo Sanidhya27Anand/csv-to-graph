@@ -1,0 +1,87 @@
+{
+  "currentVersion": 9,
+  "activeVersion": 2,
+  "versions": [
+    {
+      "version": "v9",
+      "number": 9,
+      "filename": "v9.ttl",
+      "timestamp": "2026-02-10T20:03:52.076257+00:00",
+      "description": "New synonyms: APPOINTMENT",
+      "sizeBytes": 26747,
+      "isActive": false
+    },
+    {
+      "version": "v8",
+      "number": 8,
+      "filename": "v8.ttl",
+      "timestamp": "2026-02-10T19:51:38.624116+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 26830,
+      "isActive": false
+    },
+    {
+      "version": "v7",
+      "number": 7,
+      "filename": "v7.ttl",
+      "timestamp": "2026-02-10T07:07:05.572518+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 23436,
+      "isActive": false
+    },
+    {
+      "version": "v6",
+      "number": 6,
+      "filename": "v6.ttl",
+      "timestamp": "2026-02-10T07:06:35.666620+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 20539,
+      "isActive": false
+    },
+    {
+      "version": "v5",
+      "number": 5,
+      "filename": "v5.ttl",
+      "timestamp": "2026-02-10T05:56:12.554295+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 17457,
+      "isActive": false
+    },
+    {
+      "version": "v4",
+      "number": 4,
+      "filename": "v4.ttl",
+      "timestamp": "2026-02-08T09:05:30.140162+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 14970,
+      "isActive": false
+    },
+    {
+      "version": "v3",
+      "number": 3,
+      "filename": "v3.ttl",
+      "timestamp": "2026-02-08T09:04:53.372880+00:00",
+      "description": "Synonyms updated for CATEGORIES: category, classification, type, group, class",
+      "sizeBytes": 12477,
+      "isActive": false
+    },
+    {
+      "version": "v2",
+      "number": 2,
+      "filename": "v2.ttl",
+      "timestamp": "2026-02-08T09:01:51.553834+00:00",
+      "description": "New Node Label: APPOINTMENT; New Node Label: CATEGORIES; New Node Label: CHARGES; New Node Label: DEPARTMENT; New Node Label: DOCTOR",
+      "sizeBytes": 12477,
+      "isActive": true
+    },
+    {
+      "version": "v1",
+      "number": 1,
+      "filename": "v1.ttl",
+      "timestamp": "2026-02-08T09:00:08.624056+00:00",
+      "description": "Base ontology",
+      "sizeBytes": 9996,
+      "isActive": false
+    }
+  ]
+}
